@@ -1,0 +1,100 @@
+Create a professional end-user guide for the application:
+
+“AD Portfolio Review – Pharma Portfolio Management”
+
+I will provide screenshots of the application screens and workflows. Use those screenshots as the primary source for the documentation.
+
+For every screen or workflow:
+
+1. Create a clear section heading based on the screen or functionality.
+2. Add a short Purpose section explaining what the screen is used for in simple business language.
+3. Keep the screenshot in the relevant section.
+4. Explain the important fields, buttons, tabs, filters, indicators and actions visible in the screenshot.
+5. Provide clear step-by-step instructions for how an end user should use the screen.
+6. Explain any important dependencies or behaviour, such as:
+   - Portfolio-based filtering
+   - Project-based filtering
+   - Conditional fields
+   - View and Edit behaviour
+   - New record creation
+   - Existing record updates
+   - Historical update tracking
+   - Risk status colours
+   - Yes/No indicators
+   - Reporting cycle or update date filters
+   - Search and Reset functionality
+7. Add an “Expected Result” section explaining what should happen after the user completes the steps.
+8. Add an “Important Notes” section only where required.
+9. Use simple and concise business language suitable for non-technical users.
+10. Do not use technical terms such as Power Fx, formulas, variables, SharePoint internal names or control names unless they are absolutely required.
+11. Do not invent functionality that is not visible in the screenshots or explicitly described by me.
+12. If any functionality is unclear, write “Details to be confirmed” instead of making assumptions.
+13. Avoid repeating the same general information in multiple sections.
+14. Maintain consistent terminology, formatting and writing style throughout the document.
+
+Use the following structure for each screen or workflow:
+
+Screen / Function Name
+Purpose
+Screenshot
+Fields and Controls
+How to Use
+Expected Result
+Important Notes
+
+Create the overall document with the following sections where applicable:
+
+1. Cover Page
+2. Document Purpose
+3. Application Overview
+4. Intended Users / Audience
+5. Application Navigation
+6. Portfolio Management
+7. Launch & Growth
+8. Value Optimizer
+9. Late Stage Brands
+   - 3A – Key Late Stage Brands
+   - 3B – Late Stage Brands
+10. Divestments
+11. Delistings
+12. Project Details
+13. Creating a New Project
+14. Editing an Existing Project
+15. Project Updates
+16. Base Business Updates
+17. Escalations / IMT
+18. BCP Updates
+19. Nitrosamine Management
+20. Sub Products and Formulations
+21. Filters and Search
+22. Reporting Cycle / Update Date
+23. Risk and Status Indicators
+24. Tableau Dashboard Navigation
+25. Common User Scenarios
+26. Troubleshooting / Frequently Asked Questions
+
+Important application relationships to explain clearly:
+
+Portfolio
+→ Project
+→ Project Updates
+→ Base Business / Escalations / BCP
+→ Nitrosamine
+→ Sub Product
+→ Formulation
+
+Where applicable, explain that:
+- A portfolio contains multiple projects.
+- Project information is managed under Project Details.
+- Historical information is maintained under Project Updates.
+- Escalation and BCP updates can have historical records.
+- Nitrosamine can be indicated at project level as a summary.
+- Detailed Nitrosamine information can be maintained at Sub Product level.
+- One project can have multiple Sub Products.
+- One Sub Product can have multiple Formulations.
+
+For screenshots belonging to the same workflow, combine them into one section instead of creating repetitive sections.
+
+Use a clean, professional user-manual style suitable for business users and management review.
+
+Document this screenshot using the master user-guide format. Continue from the previous section and do not repeat information already documented.
