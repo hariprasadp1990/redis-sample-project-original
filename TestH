@@ -1,0 +1,87 @@
+save
+If(
+    CountRows(colFormulations) = 0,
+
+    Notify(
+        "Please add at least one formulation.",
+        NotificationType.Warning
+    ),
+
+    /* 1. Delete formulations removed from the collection */
+    If(
+        !IsBlank(varSelectedSubProductGroup),
+        ForAll(
+            Filter(
+                varSelectedSubProductGroup.Formulations,
+                !(ID in colFormulations.RecordID)
+            ),
+            Remove(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                LookUp(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                    ID = ThisRecord.ID
+                )
+            )
+        )
+    );
+
+    /* 2. Update existing rows / create new rows */
+    ForAll(
+        colFormulations As F,
+        Patch(
+            ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+            If(
+                IsBlank(F.RecordID),
+                Defaults(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+                ),
+                LookUp(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                    ID = F.RecordID
+                )
+            ),
+
+            {
+                Project: Project_DataCard4.Update,
+                Sub_Product: Sub_Product_DataCard1.Update,
+                Formulation: F.Formulation,
+                Nitrosamine_Category: Nitrosamine_Category_DataCard1.Update,
+                Nitrosamine_Status: Nitrosamine_Status_DataCard1.Update,
+                Active: Active_DataCard1.Update
+            }
+        )
+    );
+
+    /* 3. Refresh and close */
+    Refresh(
+        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+    );
+
+    Clear(colFormulations);
+    Set(varEditingFormulation, Blank());
+    Set(varEditingFormulationMode, false);
+    Set(varSelectedSubProductFormulation, Blank());
+    Set(varSelectedSubProductGroup, Blank());
+    Set(varShowSubProductForm, false);
+
+    ResetForm(frmSubProductFormulation);
+
+    Notify(
+        "Sub Product and formulations saved successfully.",
+        NotificationType.Success
+    )
+)
+
+cancel
+Clear(colFormulations);
+
+Set(varEditingFormulation, Blank());
+Set(varEditingFormulationMode, false);
+Set(varSelectedSubProductFormulation, Blank());
+Set(varSelectedSubProductGroup, Blank());
+
+Reset(txtNewFormulation);
+ResetForm(frmSubProductFormulation);
+
+Set(varShowSubProductForm, false)
