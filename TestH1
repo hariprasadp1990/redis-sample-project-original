@@ -1,0 +1,81 @@
+If(
+    CountRows(colFormulations) = 0,
+
+    Notify(
+        "Please add at least one formulation.",
+        NotificationType.Warning
+    ),
+
+    /* Remove formulations deleted from the popup */
+    If(
+        !IsBlank(varSelectedSubProductGroup),
+        ForAll(
+            Filter(
+                varSelectedSubProductGroup.Formulations,
+                !(ID in colFormulations.RecordID)
+            ) As DeletedRow,
+            RemoveIf(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                ID = DeletedRow.ID
+            )
+        )
+    );
+
+    /* Update existing formulations and create new ones */
+    ForAll(
+        colFormulations As F,
+        Patch(
+            ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+            If(
+                IsBlank(F.RecordID),
+                Defaults(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+                ),
+                LookUp(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                    ID = F.RecordID
+                )
+            ),
+
+            frmSubProductFormulation.Updates,
+
+            {
+                Formulation: F.Formulation
+            }
+        )
+    );
+
+    Refresh(
+        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+    );
+
+    Clear(colFormulations);
+
+    Set(varEditingFormulation, Blank());
+    Set(varEditingFormulationMode, false);
+    Set(varSelectedSubProductFormulation, Blank());
+    Set(varSelectedSubProductGroup, Blank());
+
+    Reset(txtNewFormulation);
+    ResetForm(frmSubProductFormulation);
+
+    Set(varShowSubProductForm, false);
+
+    Notify(
+        "Sub Product and formulations saved successfully.",
+        NotificationType.Success
+    )
+)
+_------
+Clear(colFormulations);
+
+Set(varEditingFormulation, Blank());
+Set(varEditingFormulationMode, false);
+Set(varSelectedSubProductFormulation, Blank());
+Set(varSelectedSubProductGroup, Blank());
+
+Reset(txtNewFormulation);
+ResetForm(frmSubProductFormulation);
+
+Set(varShowSubProductForm, false)
