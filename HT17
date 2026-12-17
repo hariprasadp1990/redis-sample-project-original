@@ -1,0 +1,145 @@
+Set(
+    varSavedProject,
+    frmProjectDetails.LastSubmit
+);
+
+Set(
+    varExistingNitrosamineRecord,
+    LookUp(
+        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+        Project.Id = varSavedProject.ID &&
+        Sub_Product = varSavedProject.Project
+    )
+);
+
+If(
+    varSavedProject.Nitrosamine.Value = "Yes",
+
+    Patch(
+        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+        If(
+            IsBlank(varExistingNitrosamineRecord),
+            Defaults(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+            ),
+            varExistingNitrosamineRecord
+        ),
+
+        {
+            Project: {
+                Id: varSavedProject.ID,
+                Value: varSavedProject.Project
+            },
+
+            Sub_Product: varSavedProject.Project,
+
+            Nitrosamine_Category: {
+                Value: varSavedProject.'Nitrosamine Category'.Value
+            },
+
+            Nitrosamine_Status: {
+                Value: varSavedProject.'Nitrosamine Status'.Value
+            },
+
+            Active: true
+        }
+    ),
+
+    If(
+        !IsBlank(varExistingNitrosamineRecord),
+
+        Patch(
+            ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+            varExistingNitrosamineRecord,
+            {
+                Active: false
+            }
+        )
+    )
+);
+
+Refresh(ADSI_Portfolio_Projects);
+
+Refresh(
+    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+);
+
+Set(
+    varSelectedNitrosamineProjectID,
+    varSavedProject.ID
+);
+
+Set(
+    varSelectNitrosamineProject,
+    varSavedProject
+);
+
+Set(
+    varShowProjectForm,
+    false
+);
+
+ResetForm(frmProjectDetails);
+
+Notify(
+    "Project saved successfully.",
+    NotificationType.Success
+)
+_--------------
+ClearCollect(
+    colProjectNitrosamineRecords,
+    AddColumns(
+        Filter(
+            ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+            Project.Id = varSelectNitrosamineProject.ID &&
+            Active = true
+        ),
+        StageRank,
+        Switch(
+            Nitrosamine_Category.Value,
+            "ICH S9 applies", 1,
+            "Mtd Dev", 2,
+            "Conf Testing", 3,
+            "Investigation / Escalation", 4,
+            "Specification Update", 5,
+            0
+        )
+    )
+);
+
+Set(
+    varLatestNitrosamineRecord,
+    First(
+        SortByColumns(
+            colProjectNitrosamineRecords,
+            "StageRank",
+            SortOrder.Descending
+        )
+    )
+);
+
+If(
+    !IsBlank(varLatestNitrosamineRecord),
+
+    Patch(
+        ADSI_Portfolio_Projects,
+        LookUp(
+            ADSI_Portfolio_Projects,
+            ID = varSelectNitrosamineProject.ID
+        ),
+        {
+            Nitrosamine: {Value: "Yes"},
+
+            Nitrosamine_Category:
+            {
+                Value: varLatestNitrosamineRecord.Nitrosamine_Category.Value
+            },
+
+            Nitrosamine_Status:
+            {
+                Value: varLatestNitrosamineRecord.Nitrosamine_Status.Value
+            }
+        }
+    )
+)
