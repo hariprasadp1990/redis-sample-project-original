@@ -1,0 +1,25 @@
+Set(varShowEscalationPopup, false);
+
+If(
+    varFromNitrosamine,
+
+    Set(varShowSubProductForm, false);
+
+    Clear(colFormulations);
+
+    Set(varEditingFormulation, Blank());
+    Set(varEditingFormulationMode, false);
+    Set(varSelectedSubProductFormulation, Blank());
+    Set(varSelectedSubProductGroup, Blank());
+
+    Reset(txtNewFormulation);
+    ResetForm(frmSubProductFormulation)
+);
+
+Set(varFromNitrosamine, false);
+
+Set(varNitroEscalationProject, Blank());
+
+Set(varNitroEscalationSubProduct, Blank());
+
+ResetForm(frmEscalation);
