@@ -1,0 +1,78 @@
+With(
+    {
+        SavedProject: frmProjectDetails.LastSubmit,
+
+        SelectedCategory:
+            frmProjectDetails.LastSubmit.'Nitrosamine Category'.Value
+    },
+
+    If(
+        SelectedCategory in [
+            "ICH S9 applies",
+            "Mtd Dev",
+            "Conf Testing",
+            "Specification Update"
+        ] &&
+
+        IsBlank(
+            LookUp(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                Project.Id = SavedProject.ID,
+                ID
+            )
+        ),
+
+        IfError(
+            Patch(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                Defaults(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+                ),
+
+                {
+                    Project: {
+                        Id: SavedProject.ID,
+                        Value: SavedProject.Project
+                    },
+
+                    Sub_Product: SavedProject.Project,
+
+                    'ICH S9 applies':
+                        SelectedCategory = "ICH S9 applies",
+
+                    'Mtd Dev':
+                        SelectedCategory = "Mtd Dev",
+
+                    'Conf Testing':
+                        SelectedCategory = "Conf Testing",
+
+                    'Specification Update':
+                        SelectedCategory = "Specification Update",
+
+                    Nitrosamine_Status:
+                        If(
+                            IsBlank(
+                                SavedProject.'Nitrosamine Status'.Value
+                            ),
+                            Blank(),
+                            {
+                                Value:
+                                SavedProject.'Nitrosamine Status'.Value
+                            }
+                        )
+                }
+            ),
+
+            Notify(
+                "Project saved, but Nitrosamine record creation failed: "
+                & FirstError.Message,
+                NotificationType.Error
+            ),
+
+            Refresh(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+            )
+        )
+    )
+);
