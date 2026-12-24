@@ -1,0 +1,423 @@
+/* Identify Save source */
+
+Set(
+    varContinueToEscalation,
+    Coalesce(varOpenEscalationAfterSave, false)
+);
+
+Set(varOpenEscalationAfterSave, false);
+
+
+/* Validate form details */
+
+If(
+    CountRows(colFormulations) = 0,
+
+    Notify(
+        "Please add at least one formulation.",
+        NotificationType.Warning
+    ),
+
+    IsBlank(varSelectNitrosamineProject.ID),
+
+    Notify(
+        "Please select a project.",
+        NotificationType.Warning
+    ),
+
+    IsBlank(
+        Trim(frmSubProductFormulation.Updates.Sub_Product)
+    ),
+
+    Notify(
+        "Please enter the Sub Product.",
+        NotificationType.Warning
+    ),
+
+    IfError(
+
+        /* Update existing formulations and create new ones */
+
+        ForAll(
+            colFormulations As F,
+
+            Patch(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                If(
+                    IsBlank(F.RecordID),
+
+                    Defaults(
+                        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+                    ),
+
+                    LookUp(
+                        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+                        ID = F.RecordID
+                    )
+                ),
+
+                frmSubProductFormulation.Updates,
+
+                {
+                    Formulation: F.FormulationText
+                }
+            )
+        ),
+
+        Notify(
+            "Unable to save formulations: " &
+            FirstError.Message,
+
+            NotificationType.Error
+        ),
+
+
+        /* Remove deleted formulations */
+
+        If(
+            !IsBlank(varSelectedSubProductGroup),
+
+            ForAll(
+                Filter(
+                    varSelectedSubProductGroup.Formulation,
+
+                    !(ID in colFormulations.RecordID)
+
+                ) As DeletedRow,
+
+                RemoveIf(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                    ID = DeletedRow.ID
+                )
+            )
+        ),
+
+        Notify(
+            "Unable to remove formulations: " &
+            FirstError.Message,
+
+            NotificationType.Error
+        ),
+
+
+        /* Refresh detailed SharePoint list */
+
+        Refresh(
+            ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+        ),
+
+        Notify(
+            "Unable to refresh formulation data.",
+            NotificationType.Error
+        ),
+
+
+        /* Calculate Nitrosamine stage priority */
+
+        ClearCollect(
+            colProjectNitrosamineRecords,
+
+            AddColumns(
+                Filter(
+                    ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                    Project.Id =
+                    varSelectNitrosamineProject.ID
+                ),
+
+                StageRank,
+
+                Switch(
+                    true,
+
+                    'Specification Update', 4,
+
+                    'Conf Testing', 3,
+
+                    'Mtd Dev', 2,
+
+                    'ICH S9 applies', 1,
+
+                    0
+                )
+            )
+        ),
+
+        Notify(
+            "Unable to calculate Nitrosamine category.",
+            NotificationType.Error
+        ),
+
+
+        /* Identify highest Nitrosamine stage */
+
+        Set(
+            varLatestNitrosamineRecord,
+
+            First(
+                SortByColumns(
+                    colProjectNitrosamineRecords,
+
+                    "StageRank",
+                    SortOrder.Descending,
+
+                    "Modified",
+                    SortOrder.Descending,
+
+                    "ID",
+                    SortOrder.Descending
+                )
+            )
+        ),
+
+        Notify(
+            "Unable to identify the latest Nitrosamine stage.",
+            NotificationType.Error
+        ),
+
+
+        /* Update Nitrosamine details in master list */
+
+        Patch(
+            ADSI_Portfolio_Projects,
+
+            LookUp(
+                ADSI_Portfolio_Projects,
+
+                ID = varSelectNitrosamineProject.ID
+            ),
+
+            {
+                'Nitrosamine Category':
+
+                If(
+                    Coalesce(
+                        varLatestNitrosamineRecord.StageRank,
+                        0
+                    ) = 0,
+
+                    Blank(),
+
+                    {
+                        Value:
+
+                        Switch(
+                            varLatestNitrosamineRecord.StageRank,
+
+                            4, "Specification Update",
+
+                            3, "Conf Testing",
+
+                            2, "Mtd Dev",
+
+                            1, "ICH S9 applies"
+                        )
+                    }
+                ),
+
+                'Nitrosamine Status':
+
+                If(
+                    Coalesce(
+                        varLatestNitrosamineRecord.StageRank,
+                        0
+                    ) = 0 ||
+
+                    IsBlank(
+                        varLatestNitrosamineRecord.Nitrosamine_Status.Value
+                    ),
+
+                    Blank(),
+
+                    {
+                        Value:
+                        varLatestNitrosamineRecord.Nitrosamine_Status.Value
+                    }
+                )
+            }
+        ),
+
+        Notify(
+            "Formulations saved, but master synchronization failed: " &
+            FirstError.Message,
+
+            NotificationType.Error
+        ),
+
+
+        /* Refresh master list */
+
+        Refresh(ADSI_Portfolio_Projects),
+
+        Notify(
+            "Data saved, but master list refresh failed.",
+            NotificationType.Error
+        ),
+
+
+        /* Handle successful save */
+
+        If(
+            varContinueToEscalation,
+
+            /* ADD ESCALATION PATH */
+
+            IfError(
+
+                /* Retrieve saved sub-product group */
+
+                Set(
+                    varSelectedSubProductGroup,
+
+                    First(
+                        GroupBy(
+                            Filter(
+                                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                                Project.Id =
+                                varNitroEscalationProject.Id &&
+
+                                Sub_Product =
+                                varNitroEscalationSubProduct
+                            ),
+
+                            Sub_Product,
+                            Formulation
+                        )
+                    )
+                ),
+
+                Notify(
+                    "Data saved, but unable to reload sub-product group.",
+                    NotificationType.Error
+                ),
+
+
+                /* Validate and reload saved formulation IDs */
+
+                If(
+                    IsBlank(varSelectedSubProductGroup) ||
+                    IsEmpty(varSelectedSubProductGroup.Formulation),
+
+                    Error(
+                        {
+                            Kind: ErrorKind.Validation,
+                            Message: "Saved formulation records not found."
+                        }
+                    ),
+
+                    ClearCollect(
+                        colFormulations,
+
+                        ForAll(
+                            varSelectedSubProductGroup.Formulation As F,
+
+                            {
+                                RecordID: F.ID,
+
+                                FormulationText: F.Formulation
+                            }
+                        )
+                    )
+                ),
+
+                Notify(
+                    "Data saved, but unable to reload formulation IDs: " &
+                    FirstError.Message,
+
+                    NotificationType.Error
+                ),
+
+
+                /* Retrieve saved record for further editing */
+
+                Set(
+                    varSelectedSubProductFormulation,
+
+                    LookUp(
+                        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                        ID = First(colFormulations).RecordID
+                    )
+                ),
+
+                Notify(
+                    "Unable to reload the saved record.",
+                    NotificationType.Error
+                ),
+
+
+                /* Retain Nitrosamine form in Edit mode */
+
+                EditForm(frmSubProductFormulation),
+
+                Notify(
+                    "Unable to switch Nitrosamine form to Edit mode.",
+                    NotificationType.Error
+                ),
+
+
+                /* Reset formulation editing controls */
+
+                Set(varEditingFormulation, Blank());
+
+                Set(varEditingFormulationMode, false);
+
+                Reset(txtNewFormulation);
+
+                /* Open Escalation popup */
+
+                Set(varFromNitrosamine, true);
+
+                Set(varPortfolioView, "Updates");
+
+                Set(varPortfolioViewType, "Escalations");
+
+                Set(varShowProjectForm, false);
+
+                ResetForm(frmEscalation);
+
+                NewForm(frmEscalation);
+
+                Set(varShowSubProductForm, true);
+
+                Set(varShowEscalationPopup, true);
+
+                Notify(
+                    "Nitrosamine details saved successfully.",
+                    NotificationType.Success
+                )
+            ),
+
+
+            /* NORMAL SAVE PATH */
+
+            Set(varFromNitrosamine, false);
+
+            Clear(colFormulations);
+
+            Set(varEditingFormulation, Blank());
+
+            Set(varEditingFormulationMode, false);
+
+            Set(varSelectedSubProductFormulation, Blank());
+
+            Set(varSelectedSubProductGroup, Blank());
+
+            Reset(txtNewFormulation);
+
+            ResetForm(frmSubProductFormulation);
+
+            Set(varShowSubProductForm, false);
+
+            Notify(
+                "Sub Product and formulations saved successfully.",
+                NotificationType.Success
+            )
+        )
+    )
+);
+
+Set(varContinueToEscalation, false);
