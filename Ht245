@@ -1,0 +1,27 @@
+If(
+    IsBlank(frmSubProductFormulation.Updates.Project.Id) ||
+    IsBlank(Trim(frmSubProductFormulation.Updates.Sub_Product)),
+
+    Notify(
+        "Please enter the Product and Sub Product.",
+        NotificationType.Warning
+    ),
+
+    Set(
+        varNitroEscalationProject,
+        frmSubProductFormulation.Updates.Project
+    );
+
+    Set(
+        varNitroEscalationSubProduct,
+        frmSubProductFormulation.Updates.Sub_Product
+    );
+
+    Set(varReturnPortfolioView, varPortfolioView);
+
+    Set(varReturnPortfolioViewType, varPortfolioViewType);
+
+    Set(varOpenEscalationAfterSave, true);
+
+    Select(btnSaveSubProductFormulation)
+)
