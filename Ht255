@@ -1,0 +1,49 @@
+If(
+    IsBlank(frmSubProductFormulation.Updates.Project.Id) ||
+    IsBlank(Trim(frmSubProductFormulation.Updates.Sub_Product)),
+
+    Notify(
+        "Please enter the Product and Sub Product.",
+        NotificationType.Warning
+    ),
+
+    /* Identify the source */
+
+    Set(varFromNitrosamine, true);
+
+    /* Capture Product and Sub Product */
+
+    Set(
+        varNitroEscalationProject,
+        frmSubProductFormulation.Updates.Project
+    );
+
+    Set(
+        varNitroEscalationSubProduct,
+        frmSubProductFormulation.Updates.Sub_Product
+    );
+
+    /* Store current navigation */
+
+    Set(varReturnPortfolioView, varPortfolioView);
+
+    Set(varReturnPortfolioViewType, varPortfolioViewType);
+
+    /* Hide Nitrosamine popup */
+
+    Set(varShowSubProductForm, false);
+
+    /* Navigate to Escalations */
+
+    Set(varPortfolioView, "Updates");
+
+    Set(varPortfolioViewType, "Escalations");
+
+    Set(varShowProjectForm, false);
+
+    /* Open existing Escalation form */
+
+    NewForm(frmEscalation);
+
+    Set(varShowEscalationPopup, true)
+)
