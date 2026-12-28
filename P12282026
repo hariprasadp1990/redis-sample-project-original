@@ -1,0 +1,205 @@
+/* 1. Capture the saved project */
+
+Set(
+    varSavedProject,
+    frmProjectDetails.LastSubmit
+);
+
+/* 2. Identify the existing default Nitrosamine record */
+
+Set(
+    varExistingNitrosamineRecord,
+
+    LookUp(
+        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+        Project.Id = varSavedProject.ID &&
+
+        Sub_Product = varSavedProject.Project &&
+
+        Formulation = Blank()
+    )
+);
+
+/* 3. Capture selected category and status */
+
+With(
+    {
+        selectedCategory:
+            varSavedProject.'Nitrosamine Category'.Value,
+
+        selectedStatus:
+            varSavedProject.'Nitrosamine Status'.Value
+    },
+
+    If(
+        selectedCategory in [
+            "ICH S9 applies",
+            "Mtd Dev",
+            "Conf Testing",
+            "Specification Update"
+        ],
+
+        IfError(
+
+            /* 4. Create or update the Nitrosamine record */
+
+            Patch(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations,
+
+                If(
+                    IsBlank(varExistingNitrosamineRecord),
+
+                    Defaults(
+                        ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+                    ),
+
+                    varExistingNitrosamineRecord
+                ),
+
+                {
+                    Project: {
+                        Id: varSavedProject.ID,
+
+                        Value: varSavedProject.Project
+                    },
+
+                    Sub_Product: varSavedProject.Project,
+
+                    /* Update stage Yes/No columns */
+
+                    'ICH S9 applies':
+                        selectedCategory = "ICH S9 applies",
+
+                    'Mtd Dev':
+                        selectedCategory = "Mtd Dev",
+
+                    'Conf Testing':
+                        selectedCategory = "Conf Testing",
+
+                    'Specification Update':
+                        selectedCategory = "Specification Update",
+
+                    /* ICH S9 Status */
+
+                    ICHS9_Status:
+                        If(
+                            selectedCategory = "ICH S9 applies",
+
+                            If(
+                                IsBlank(selectedStatus),
+
+                                Blank(),
+
+                                {
+                                    Value: selectedStatus
+                                }
+                            ),
+
+                            varExistingNitrosamineRecord.ICHS9_Status
+                        ),
+
+                    /* Method Development Status */
+
+                    Mtd_Dev_status:
+                        If(
+                            selectedCategory = "Mtd Dev",
+
+                            If(
+                                IsBlank(selectedStatus),
+
+                                Blank(),
+
+                                {
+                                    Value: selectedStatus
+                                }
+                            ),
+
+                            varExistingNitrosamineRecord.Mtd_Dev_status
+                        ),
+
+                    /* Confirmatory Testing Status */
+
+                    Conf_Testing_Status:
+                        If(
+                            selectedCategory = "Conf Testing",
+
+                            If(
+                                IsBlank(selectedStatus),
+
+                                Blank(),
+
+                                {
+                                    Value: selectedStatus
+                                }
+                            ),
+
+                            varExistingNitrosamineRecord.Conf_Testing_Status
+                        ),
+
+                    /* Specification Update Status */
+
+                    Specification_Update_Status:
+                        If(
+                            selectedCategory = "Specification Update",
+
+                            If(
+                                IsBlank(selectedStatus),
+
+                                Blank(),
+
+                                {
+                                    Value: selectedStatus
+                                }
+                            ),
+
+                            varExistingNitrosamineRecord.Specification_Update_Status
+                        )
+                }
+            ),
+
+            /* 5. Handle synchronization failure */
+
+            Notify(
+                "Project saved, but Nitrosamine synchronization failed: " &
+                FirstError.Message,
+
+                NotificationType.Error,
+
+                10000
+            ),
+
+            /* 6. Successful synchronization */
+
+            Refresh(
+                ADSI_Portfolio_SubProduct_Nitrosamines_Formulations
+            );
+
+            Refresh(ADSI_Portfolio_Projects);
+
+            ResetForm(frmProjectDetails);
+
+            Set(varShowProjectForm, false);
+
+            Notify(
+                "Project and Nitrosamine details saved successfully.",
+
+                NotificationType.Success
+            )
+        ),
+
+        /* 7. No valid Nitrosamine Category selected */
+
+        Refresh(ADSI_Portfolio_Projects);
+
+        ResetForm(frmProjectDetails);
+
+        Set(varShowProjectForm, false);
+
+        Notify(
+            "Project saved, but no valid Nitrosamine Category was selected.",
+
+            NotificationType.Warning
+        )
+    )
+)
