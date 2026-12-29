@@ -1,0 +1,45 @@
+With(
+    {
+        latestRecord:
+            First(
+                SortByColumns(
+                    AddColumns(
+                        ThisItem.Formulation,
+
+                        StageRank,
+
+                        Switch(
+                            true,
+                            'Specification Update', 4,
+                            'Conf Testing', 3,
+                            'Mtd Dev', 2,
+                            'ICH S9 applies', 1,
+                            0
+                        )
+                    ),
+
+                    "StageRank", SortOrder.Descending,
+                    "Modified", SortOrder.Descending,
+                    "ID", SortOrder.Descending
+                )
+            )
+    },
+
+    Coalesce(
+        Switch(
+            latestRecord.StageRank,
+
+            4, latestRecord.Specification_Update_Status.Value,
+
+            3, latestRecord.Conf_Testing_Status.Value,
+
+            2, latestRecord.Mtd_Dev_status.Value,
+
+            1, latestRecord.ICHS9_Status.Value,
+
+            Blank()
+        ),
+
+        "N/A"
+    )
+)
