@@ -1,0 +1,52 @@
+With(
+    {
+        records:
+            SortByColumns(
+                ThisItem.Formulation,
+                "Modified", SortOrder.Descending,
+                "ID", SortOrder.Descending
+            )
+    },
+
+    Coalesce(
+        Switch(
+            true,
+
+            CountIf(records, 'Specification Update' = true) > 0,
+
+            LookUp(
+                records,
+                'Specification Update' = true,
+                Specification_Update_Status.Value
+            ),
+
+            CountIf(records, 'Conf Testing' = true) > 0,
+
+            LookUp(
+                records,
+                'Conf Testing' = true,
+                Conf_Testing_Status.Value
+            ),
+
+            CountIf(records, 'Mtd Dev' = true) > 0,
+
+            LookUp(
+                records,
+                'Mtd Dev' = true,
+                Mtd_Dev_status.Value
+            ),
+
+            CountIf(records, 'ICH S9 applies' = true) > 0,
+
+            LookUp(
+                records,
+                'ICH S9 applies' = true,
+                ICHS9_Status.Value
+            ),
+
+            Blank()
+        ),
+
+        "N/A"
+    )
+)
